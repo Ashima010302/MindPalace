@@ -1,0 +1,1398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MemoryPalace</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0a12;
+    --bg2: #11111e;
+    --bg3: #181828;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0eeff;
+    --text2: #9b99bc;
+    --text3: #5c5a7a;
+    --purple: #7c6dfa;
+    --purple2: #9d8fff;
+    --teal: #36d4b0;
+    --teal2: #5ae3c4;
+    --coral: #ff6b6b;
+    --amber: #ffb347;
+    --green: #4ade80;
+    --pink: #f472b6;
+    --blue: #60a5fa;
+    --glow-purple: 0 0 24px rgba(124,109,250,0.35);
+    --glow-teal: 0 0 24px rgba(54,212,176,0.35);
+    --r: 12px;
+  }
+  html, body, #root { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: 'DM Sans', sans-serif; color: var(--text); }
+  #root { display: flex; flex-direction: column; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .font-display { font-family: 'Syne', sans-serif; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 24px; height: 56px; border-bottom: 1px solid var(--border);
+    background: rgba(10,10,18,0.9); backdrop-filter: blur(12px);
+    position: relative; z-index: 100; flex-shrink: 0;
+  }
+  .logo { display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, var(--purple), var(--teal)); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
+  .logo-text span { color: var(--purple2); }
+  .header-nav { display: flex; gap: 4px; }
+  .nav-btn {
+    padding: 6px 14px; border-radius: 8px; font-size: 13px; font-weight: 500;
+    border: none; cursor: pointer; transition: all 0.2s;
+    background: transparent; color: var(--text2);
+  }
+  .nav-btn:hover { background: var(--bg3); color: var(--text); }
+  .nav-btn.active { background: var(--purple); color: white; }
+  .header-stats { display: flex; gap: 16px; align-items: center; }
+  .stat-pill {
+    font-size: 12px; color: var(--text2); display: flex; align-items: center; gap: 5px;
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 20px; padding: 4px 10px;
+  }
+  .stat-pill .val { color: var(--teal); font-weight: 600; font-family: 'Syne', sans-serif; }
+
+  /* Main layout */
+  .main { display: flex; flex: 1; overflow: hidden; }
+
+  /* Sidebar */
+  .sidebar {
+    width: 280px; flex-shrink: 0; border-right: 1px solid var(--border);
+    background: var(--bg2); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .sidebar-section { padding: 16px; border-bottom: 1px solid var(--border); }
+  .sidebar-label { font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); margin-bottom: 10px; }
+  .rooms-list { display: flex; flex-direction: column; gap: 4px; }
+  .room-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border-radius: 8px; cursor: pointer; transition: all 0.2s; border: 1px solid transparent;
+  }
+  .room-item:hover { background: var(--bg3); }
+  .room-item.active { background: rgba(124,109,250,0.15); border-color: rgba(124,109,250,0.3); }
+  .room-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .room-name { font-size: 13px; font-weight: 500; flex: 1; }
+  .room-count { font-size: 11px; color: var(--text3); background: var(--bg3); padding: 2px 6px; border-radius: 10px; }
+  .add-room-btn {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border-radius: 8px; cursor: pointer; transition: all 0.2s; border: 1px dashed var(--border2);
+    color: var(--text2); font-size: 13px; background: transparent; width: 100%; text-align: left;
+  }
+  .add-room-btn:hover { border-color: var(--purple); color: var(--purple2); background: rgba(124,109,250,0.07); }
+
+  /* Card list */
+  .cards-list { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .card-thumb {
+    border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px;
+    cursor: pointer; transition: all 0.2s; background: var(--bg3); position: relative; overflow: hidden;
+  }
+  .card-thumb:hover { border-color: var(--border2); transform: translateX(2px); }
+  .card-title { font-size: 13px; font-weight: 500; margin-bottom: 3px; }
+  .card-preview { font-size: 11px; color: var(--text3); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-heat { position: absolute; right: 10px; top: 10px; width: 6px; height: 6px; border-radius: 50%; }
+  .heat-hot { background: var(--coral); box-shadow: 0 0 6px var(--coral); }
+  .heat-warm { background: var(--amber); box-shadow: 0 0 6px var(--amber); }
+  .heat-cool { background: var(--teal); box-shadow: 0 0 6px var(--teal); }
+  .heat-cold { background: var(--text3); }
+
+  /* Search */
+  .search-wrap { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .search-input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+    padding: 7px 10px 7px 30px; color: var(--text); font-size: 12px; outline: none; font-family: inherit;
+    transition: border-color 0.2s; position: relative;
+  }
+  .search-input:focus { border-color: var(--purple); }
+  .search-wrap-inner { position: relative; }
+  .search-icon { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); font-size: 13px; color: var(--text3); pointer-events: none; }
+
+  /* Add card */
+  .add-card-area { padding: 12px; border-top: 1px solid var(--border); }
+  .add-card-btn {
+    width: 100%; padding: 10px; border-radius: 8px; border: 1px dashed var(--border2);
+    background: transparent; color: var(--text2); font-size: 13px; cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .add-card-btn:hover { border-color: var(--teal); color: var(--teal2); background: rgba(54,212,176,0.07); }
+
+  /* 3D Canvas area */
+  .canvas-area { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
+  #three-canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; }
+
+  /* Room UI overlay */
+  .room-overlay { position: absolute; inset: 0; pointer-events: none; }
+  .room-title-badge {
+    position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 22px;
+    letter-spacing: -0.02em; color: var(--text);
+    text-shadow: 0 0 40px rgba(124,109,250,0.5);
+    pointer-events: none;
+  }
+  .room-title-badge span { color: var(--purple2); }
+
+  /* Floating cards */
+  .space-card {
+    position: absolute; width: 160px;
+    background: rgba(24,24,40,0.95); border: 1px solid var(--border2);
+    border-radius: 10px; padding: 12px; cursor: grab; pointer-events: all;
+    transition: border-color 0.2s, box-shadow 0.2s, transform 0.1s;
+    backdrop-filter: blur(8px); user-select: none;
+  }
+  .space-card:hover { border-color: var(--purple); box-shadow: var(--glow-purple); }
+  .space-card.dragging-card { cursor: grabbing; z-index: 999; box-shadow: 0 20px 60px rgba(0,0,0,0.6), var(--glow-purple); }
+  .space-card-color { width: 100%; height: 3px; border-radius: 2px; margin-bottom: 8px; }
+  .space-card-title { font-size: 12px; font-weight: 600; font-family: 'Syne', sans-serif; margin-bottom: 4px; }
+  .space-card-body { font-size: 10px; color: var(--text2); line-height: 1.5; }
+  .space-card-tag { display: inline-block; font-size: 9px; margin-top: 6px; padding: 2px 6px; border-radius: 10px; font-weight: 500; }
+  .space-card-heat { position: absolute; top: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%; }
+
+  /* Controls */
+  .controls-bar {
+    position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 8px; align-items: center; pointer-events: all;
+    background: rgba(17,17,30,0.9); border: 1px solid var(--border2);
+    border-radius: 12px; padding: 8px 12px; backdrop-filter: blur(12px);
+  }
+  .ctrl-btn {
+    width: 36px; height: 36px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg3); color: var(--text2); cursor: pointer; font-size: 16px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    font-family: inherit;
+  }
+  .ctrl-btn:hover { border-color: var(--purple); color: var(--purple2); background: rgba(124,109,250,0.1); }
+  .ctrl-divider { width: 1px; height: 24px; background: var(--border); }
+
+  /* Nav arrows */
+  .room-nav-btn {
+    position: absolute; top: 50%; transform: translateY(-50%);
+    width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--border2);
+    background: rgba(17,17,30,0.9); color: var(--text); cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center; transition: all 0.2s;
+    pointer-events: all; backdrop-filter: blur(8px);
+  }
+  .room-nav-btn:hover { border-color: var(--teal); color: var(--teal2); box-shadow: var(--glow-teal); }
+  .room-nav-left { left: 16px; }
+  .room-nav-right { right: 16px; }
+
+  /* Right panel */
+  .right-panel {
+    width: 260px; flex-shrink: 0; border-left: 1px solid var(--border);
+    background: var(--bg2); display: flex; flex-direction: column; overflow: hidden;
+  }
+  .panel-header { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .panel-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 14px; }
+  .panel-sub { font-size: 11px; color: var(--text3); margin-top: 2px; }
+
+  .heatmap-section { padding: 12px 16px; border-bottom: 1px solid var(--border); }
+  .heatmap-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-top: 8px; }
+  .hm-cell { aspect-ratio: 1; border-radius: 3px; transition: all 0.3s; cursor: pointer; }
+  .hm-cell:hover { transform: scale(1.3); z-index: 1; position: relative; }
+
+  .score-ring-wrap { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px; }
+  .score-item { display: flex; align-items: center; gap: 10px; }
+  .score-ring { width: 36px; height: 36px; position: relative; flex-shrink: 0; }
+  .score-ring svg { transform: rotate(-90deg); }
+  .score-ring-bg { fill: none; stroke: var(--bg3); stroke-width: 3; }
+  .score-ring-fill { fill: none; stroke-width: 3; stroke-linecap: round; transition: stroke-dashoffset 1s ease; }
+  .score-info { flex: 1; min-width: 0; }
+  .score-name { font-size: 12px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .score-val { font-size: 11px; color: var(--text3); margin-top: 1px; }
+
+  .timeline { padding: 12px 16px; overflow-y: auto; flex: 1; }
+  .tl-item { display: flex; gap: 10px; padding: 6px 0; position: relative; }
+  .tl-item + .tl-item::before { content: ''; position: absolute; left: 6px; top: 0; width: 1px; height: 8px; background: var(--border); }
+  .tl-dot { width: 13px; height: 13px; border-radius: 50%; border: 2px solid var(--bg2); flex-shrink: 0; margin-top: 2px; }
+  .tl-content { flex: 1; min-width: 0; }
+  .tl-text { font-size: 11px; color: var(--text2); line-height: 1.4; }
+  .tl-time { font-size: 10px; color: var(--text3); margin-top: 1px; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    z-index: 1000; display: flex; align-items: center; justify-content: center; animation: fadeIn 0.2s;
+  }
+  .modal {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: 16px;
+    padding: 24px; width: 420px; max-width: 90vw; animation: slideUp 0.25s;
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 18px; margin-bottom: 16px; }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; display: block; }
+  .form-input {
+    width: 100%; background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+    padding: 9px 12px; color: var(--text); font-size: 13px; outline: none; font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { border-color: var(--purple); }
+  .form-textarea { resize: vertical; min-height: 80px; }
+  .color-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .color-opt { width: 24px; height: 24px; border-radius: 6px; cursor: pointer; border: 2px solid transparent; transition: all 0.15s; }
+  .color-opt.sel { border-color: white; transform: scale(1.2); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 20px; }
+  .btn-primary {
+    padding: 9px 20px; border-radius: 8px; background: var(--purple); color: white;
+    border: none; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .btn-primary:hover { background: var(--purple2); }
+  .btn-ghost {
+    padding: 9px 16px; border-radius: 8px; background: transparent; color: var(--text2);
+    border: 1px solid var(--border); font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .btn-ghost:hover { border-color: var(--border2); color: var(--text); }
+  .btn-danger {
+    padding: 9px 16px; border-radius: 8px; background: transparent; color: var(--coral);
+    border: 1px solid rgba(255,107,107,0.3); font-size: 13px; cursor: pointer; transition: all 0.2s; font-family: inherit;
+  }
+  .btn-danger:hover { background: rgba(255,107,107,0.1); }
+
+  /* Quiz */
+  .quiz-card {
+    position: absolute; bottom: 80px; right: 20px; width: 260px;
+    background: rgba(17,17,30,0.97); border: 1px solid var(--purple);
+    border-radius: 12px; padding: 16px; pointer-events: all;
+    box-shadow: var(--glow-purple); backdrop-filter: blur(12px);
+    animation: slideUp 0.3s;
+  }
+  .quiz-q { font-size: 13px; font-weight: 500; margin-bottom: 12px; line-height: 1.5; }
+  .quiz-opts { display: flex; flex-direction: column; gap: 6px; }
+  .quiz-opt {
+    padding: 7px 10px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg3); font-size: 12px; cursor: pointer; transition: all 0.2s;
+    text-align: left; color: var(--text); font-family: inherit;
+  }
+  .quiz-opt:hover { border-color: var(--purple); background: rgba(124,109,250,0.1); }
+  .quiz-opt.correct { border-color: var(--teal); background: rgba(54,212,176,0.15); color: var(--teal2); }
+  .quiz-opt.wrong { border-color: var(--coral); background: rgba(255,107,107,0.15); color: var(--coral); }
+  .quiz-close { position: absolute; top: 10px; right: 10px; background: transparent; border: none; color: var(--text3); cursor: pointer; font-size: 16px; padding: 2px 6px; }
+
+  /* ── ANALYTICS VIEW ───────────────────────────── */
+  .analytics-view {
+    flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px;
+  }
+  .analytics-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;
+  }
+  .kpi-card {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 16px; position: relative; overflow: hidden;
+  }
+  .kpi-card::after {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--accent-color, var(--purple));
+  }
+  .kpi-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+  .kpi-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 700; color: var(--text); }
+  .kpi-sub { font-size: 11px; color: var(--text3); margin-top: 4px; }
+  .kpi-trend { font-size: 11px; margin-top: 4px; }
+  .kpi-trend.up { color: var(--teal); }
+  .kpi-trend.down { color: var(--coral); }
+
+  .analytics-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .analytics-panel {
+    background: var(--bg2); border: 1px solid var(--border); border-radius: 12px;
+    padding: 18px; overflow: hidden;
+  }
+  .analytics-panel.full { grid-column: 1 / -1; }
+  .ap-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 13px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+  .ap-title span { color: var(--text3); font-size: 11px; font-weight: 400; font-family: 'DM Sans', sans-serif; }
+
+  /* Bar chart */
+  .bar-chart { display: flex; align-items: flex-end; gap: 8px; height: 120px; }
+  .bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: 1; }
+  .bar { width: 100%; border-radius: 4px 4px 0 0; transition: all 0.5s ease; cursor: pointer; position: relative; min-height: 4px; }
+  .bar:hover { filter: brightness(1.2); }
+  .bar-label { font-size: 10px; color: var(--text3); }
+  .bar-val { font-size: 10px; color: var(--text2); font-weight: 600; }
+
+  /* Review calendar full */
+  .review-calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+  .cal-day-label { font-size: 9px; color: var(--text3); text-align: center; padding-bottom: 4px; }
+  .cal-cell {
+    aspect-ratio: 1; border-radius: 4px; cursor: pointer; transition: all 0.2s; position: relative;
+  }
+  .cal-cell:hover { transform: scale(1.15); z-index: 2; }
+
+  /* Streak */
+  .streak-display {
+    display: flex; align-items: center; gap: 12px; padding: 12px 0;
+  }
+  .streak-num { font-family: 'Syne', sans-serif; font-size: 42px; font-weight: 800; color: var(--amber); line-height: 1; }
+  .streak-info { display: flex; flex-direction: column; gap: 2px; }
+  .streak-label { font-size: 12px; color: var(--text2); }
+  .streak-best { font-size: 11px; color: var(--text3); }
+
+  /* Due soon list */
+  .due-list { display: flex; flex-direction: column; gap: 8px; }
+  .due-item {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .due-item:hover { border-color: var(--purple); }
+  .due-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .due-title { font-size: 12px; font-weight: 500; flex: 1; }
+  .due-room { font-size: 10px; color: var(--text3); }
+  .due-badge {
+    font-size: 10px; padding: 2px 7px; border-radius: 10px; font-weight: 500;
+    background: rgba(255,107,107,0.15); color: var(--coral);
+  }
+  .due-badge.soon { background: rgba(255,179,71,0.15); color: var(--amber); }
+  .due-badge.ok { background: rgba(54,212,176,0.15); color: var(--teal); }
+
+  /* Progress bars */
+  .prog-list { display: flex; flex-direction: column; gap: 12px; }
+  .prog-item {}
+  .prog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+  .prog-name { font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 6px; }
+  .prog-pct { font-size: 11px; color: var(--text3); }
+  .prog-bar-bg { height: 5px; background: var(--bg3); border-radius: 10px; overflow: hidden; }
+  .prog-bar-fill { height: 100%; border-radius: 10px; transition: width 1s ease; }
+
+  /* Flashcard mode */
+  .flashcard-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.85); backdrop-filter: blur(8px);
+    z-index: 500; display: flex; align-items: center; justify-content: center;
+    animation: fadeIn 0.2s;
+  }
+  .flashcard-wrap { position: relative; width: 480px; max-width: 92vw; }
+  .flashcard {
+    background: var(--bg2); border: 1px solid var(--border2); border-radius: 20px;
+    padding: 40px; text-align: center; min-height: 260px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; cursor: pointer; transition: transform 0.3s;
+  }
+  .flashcard:hover { transform: translateY(-2px); }
+  .flashcard-front-label { font-size: 10px; color: var(--purple2); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 16px; }
+  .flashcard-title { font-family: 'Syne', sans-serif; font-size: 24px; font-weight: 700; margin-bottom: 16px; }
+  .flashcard-body { font-size: 14px; color: var(--text2); line-height: 1.6; }
+  .flashcard-tag { margin-top: 16px; font-size: 11px; padding: 4px 12px; border-radius: 20px; display: inline-block; }
+  .flashcard-nav { display: flex; justify-content: center; gap: 12px; margin-top: 20px; }
+  .fc-btn {
+    padding: 10px 24px; border-radius: 10px; font-size: 13px; font-weight: 500; cursor: pointer;
+    border: 1px solid var(--border); background: var(--bg3); color: var(--text); font-family: inherit; transition: all 0.2s;
+  }
+  .fc-btn.hard { color: var(--coral); border-color: rgba(255,107,107,0.3); }
+  .fc-btn.hard:hover { background: rgba(255,107,107,0.1); }
+  .fc-btn.ok { color: var(--amber); border-color: rgba(255,179,71,0.3); }
+  .fc-btn.ok:hover { background: rgba(255,179,71,0.1); }
+  .fc-btn.easy { color: var(--teal); border-color: rgba(54,212,176,0.3); }
+  .fc-btn.easy:hover { background: rgba(54,212,176,0.1); }
+  .flashcard-progress { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; justify-content: center; }
+  .fc-prog-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border2); transition: all 0.2s; }
+  .fc-prog-dot.done { background: var(--teal); }
+  .fc-prog-dot.current { background: var(--purple); box-shadow: 0 0 6px var(--purple); }
+  .fc-close { position: absolute; top: -14px; right: -14px; width: 32px; height: 32px; border-radius: 50%; background: var(--bg3); border: 1px solid var(--border2); color: var(--text2); cursor: pointer; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .flashcard-hint { font-size: 11px; color: var(--text3); margin-top: 10px; }
+  .flip-indicator { font-size: 11px; color: var(--text3); margin-top: 12px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--bg3); border: 1px solid var(--border2); border-radius: 10px;
+    padding: 10px 20px; font-size: 13px; z-index: 9999;
+    animation: slideUp 0.3s, fadeOut 0.3s 2.7s forwards;
+    display: flex; align-items: center; gap: 8px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  /* Streak fire animation */
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+  .tooltip {
+    position: fixed; background: var(--bg3); border: 1px solid var(--border2);
+    border-radius: 6px; padding: 5px 9px; font-size: 11px; color: var(--text);
+    pointer-events: none; z-index: 9999; white-space: nowrap;
+  }
+
+  /* Delete zone */
+  .delete-zone {
+    position: absolute; bottom: 20px; right: 80px; pointer-events: all;
+    padding: 8px 14px; border-radius: 8px; border: 1px dashed rgba(255,107,107,0.4);
+    background: rgba(255,107,107,0.06); color: var(--coral); font-size: 12px; cursor: default;
+    display: flex; align-items: center; gap: 6px;
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+
+// ── DATA ──────────────────────────────────────────────
+const CARD_COLORS = ['#7c6dfa','#36d4b0','#ff6b6b','#ffb347','#4ade80','#f472b6','#60a5fa','#a78bfa'];
+
+const INITIAL_ROOMS = [
+  { id: 'bio', name: 'Biology', color: '#36d4b0', icon: '🧬' },
+  { id: 'phys', name: 'Physics', color: '#7c6dfa', icon: '⚛️' },
+  { id: 'hist', name: 'History', color: '#ffb347', icon: '🏛️' },
+  { id: 'phil', name: 'Philosophy', color: '#f472b6', icon: '💭' },
+  { id: 'math', name: 'Mathematics', color: '#4ade80', icon: '∑' },
+];
+
+const INITIAL_CARDS = [
+  { id: 'c1', roomId: 'bio', title: 'Mitosis', body: 'Cell division producing two identical daughter cells with full chromosome sets.', color: '#36d4b0', tag: 'Cell Biology', heat: 3, reviews: 12, x: 120, y: 180, lastReviewed: Date.now() - 86400000 },
+  { id: 'c2', roomId: 'bio', title: 'Photosynthesis', body: 'Converting light energy into chemical energy stored in glucose via chloroplasts.', color: '#4ade80', tag: 'Plants', heat: 2, reviews: 8, x: 340, y: 240, lastReviewed: Date.now() - 172800000 },
+  { id: 'c3', roomId: 'bio', title: 'DNA Replication', body: 'Semi-conservative duplication of the double helix using DNA polymerase enzymes.', color: '#60a5fa', tag: 'Genetics', heat: 4, reviews: 17, x: 220, y: 350, lastReviewed: Date.now() - 3600000 },
+  { id: 'c4', roomId: 'phys', title: 'Schrödinger Eq.', body: "Wave function evolution in quantum mechanics — Ĥψ = iℏ ∂ψ/∂t.", color: '#7c6dfa', tag: 'Quantum', heat: 1, reviews: 3, x: 140, y: 200, lastReviewed: Date.now() - 259200000 },
+  { id: 'c5', roomId: 'phys', title: 'General Relativity', body: 'Gravity as curvature of spacetime caused by mass and energy distribution.', color: '#a78bfa', tag: 'Cosmology', heat: 3, reviews: 9, x: 360, y: 280, lastReviewed: Date.now() - 43200000 },
+  { id: 'c6', roomId: 'hist', title: 'Roman Republic', body: 'From 509 BC — Senate, consuls, and tribunes forming early democratic institutions.', color: '#ffb347', tag: 'Ancient Rome', heat: 2, reviews: 6, x: 180, y: 220, lastReviewed: Date.now() - 345600000 },
+  { id: 'c7', roomId: 'hist', title: 'French Revolution', body: '1789 uprising dismantling monarchy and establishing principles of liberty and equality.', color: '#ff6b6b', tag: 'Modern History', heat: 4, reviews: 14, x: 320, y: 310, lastReviewed: Date.now() - 7200000 },
+  { id: 'c8', roomId: 'phil', title: "Plato's Forms", body: 'Abstract, perfect archetypes exist beyond physical world as the true reality.', color: '#f472b6', tag: 'Metaphysics', heat: 2, reviews: 7, x: 200, y: 250, lastReviewed: Date.now() - 129600000 },
+  { id: 'c9', roomId: 'math', title: "Euler's Identity", body: "e^(iπ) + 1 = 0 — combining five fundamental constants in one equation.", color: '#4ade80', tag: 'Number Theory', heat: 3, reviews: 11, x: 160, y: 200, lastReviewed: Date.now() - 54000000 },
+];
+
+const QUIZ_DATA = {
+  c1: { q: "What are the stages of Mitosis?", opts: ["Prophase → Metaphase → Anaphase → Telophase", "G1 → S → G2 → M", "Meiosis I → Meiosis II", "Interphase only"], correct: 0 },
+  c2: { q: "Where does photosynthesis occur in plant cells?", opts: ["Mitochondria", "Nucleus", "Chloroplasts", "Vacuole"], correct: 2 },
+  c3: { q: "DNA replication is described as:", opts: ["Conservative", "Semi-conservative", "Dispersive", "Random"], correct: 1 },
+  c4: { q: "Schrödinger's equation describes:", opts: ["Particle position", "Wave function evolution", "Nuclear decay", "Electron charge"], correct: 1 },
+  c5: { q: "General Relativity explains gravity as:", opts: ["A force particle", "Spacetime curvature", "Magnetic attraction", "Dark energy"], correct: 1 },
+  c6: { q: "The Roman Republic began around:", opts: ["300 BC", "700 BC", "509 BC", "100 AD"], correct: 2 },
+  c7: { q: "The French Revolution started in:", opts: ["1776", "1812", "1789", "1804"], correct: 2 },
+  c8: { q: "Plato's Theory of Forms states:", opts: ["Matter is all that exists", "Abstract archetypes are true reality", "Gods control reality", "Senses reveal truth"], correct: 1 },
+  c9: { q: "Euler's Identity combines how many constants?", opts: ["Three", "Four", "Five", "Six"], correct: 2 },
+};
+
+const HEAT_COLORS = ['#2c2c40','#1a4d3a','#1e6b4a','#ffb347','#ff6b6b'];
+const heatColor = (v) => HEAT_COLORS[Math.min(Math.max(v,0),4)];
+
+const genHeatmap = () => Array.from({length: 35}, (_,i) => {
+  const t = i / 34;
+  return Math.floor(t * t * 4 + Math.random() * 1.5);
+});
+
+const genWeeklyData = () => {
+  const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+  return days.map(d => ({ day: d, reviews: Math.floor(Math.random() * 15 + 2) }));
+};
+
+// ── THREE.JS ROOM ─────────────────────────────────────
+function useThreeRoom(canvasRef, activeRoom) {
+  const rendRef = useRef(null);
+  const animRef = useRef(null);
+
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const canvas = canvasRef.current;
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+    renderer.shadowMap.enabled = true;
+    rendRef.current = renderer;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+    camera.position.set(0, 2, 6);
+    camera.lookAt(0, 0, 0);
+
+    const ambient = new THREE.AmbientLight(0x1a1a2e, 8);
+    scene.add(ambient);
+
+    const color = new THREE.Color(activeRoom?.color || '#7c6dfa');
+    const pointLight = new THREE.PointLight(color, 20, 15);
+    pointLight.position.set(0, 3, 0);
+    scene.add(pointLight);
+
+    const fillLight = new THREE.PointLight(0x4444aa, 8, 20);
+    fillLight.position.set(-4, 1, 2);
+    scene.add(fillLight);
+
+    const floorGeo = new THREE.PlaneGeometry(12, 12);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0x0d0d1a, roughness: 0.9, metalness: 0.1 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -2;
+    floor.receiveShadow = true; scene.add(floor);
+
+    const gridHelper = new THREE.GridHelper(12, 20, 0x1a1a2e, 0x111126);
+    gridHelper.position.y = -1.99; scene.add(gridHelper);
+
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0x0f0f1e, roughness: 1, metalness: 0.05 });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
+    backWall.position.set(0, 2, -5); scene.add(backWall);
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
+    leftWall.rotation.y = Math.PI / 2; leftWall.position.set(-6, 2, 0); scene.add(leftWall);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(12, 8), wallMat);
+    rightWall.rotation.y = -Math.PI / 2; rightWall.position.set(6, 2, 0); scene.add(rightWall);
+
+    const accentGeo = new THREE.BoxGeometry(12, 0.04, 0.04);
+    const accentMat = new THREE.MeshBasicMaterial({ color });
+    const accent = new THREE.Mesh(accentGeo, accentMat);
+    accent.position.set(0, 0.5, -4.96); scene.add(accent);
+
+    const orbGroup = new THREE.Group();
+    for (let i = 0; i < 8; i++) {
+      const orbGeo = new THREE.SphereGeometry(0.06 + Math.random() * 0.08, 8, 8);
+      const orbMat = new THREE.MeshBasicMaterial({ color });
+      const orb = new THREE.Mesh(orbGeo, orbMat);
+      orb.position.set((Math.random()-0.5)*8, (Math.random()-0.5)*3+1, (Math.random()-0.5)*6-1);
+      orb.userData.speed = 0.3 + Math.random() * 0.5;
+      orb.userData.offset = Math.random() * Math.PI * 2;
+      orbGroup.add(orb);
+    }
+    scene.add(orbGroup);
+
+    const planeMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.08 });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(10, 6), planeMat);
+    plane.position.set(0, 1, -4.9); scene.add(plane);
+
+    const pillarGeo = new THREE.CylinderGeometry(0.08, 0.08, 4.2, 12);
+    const pillarMat = new THREE.MeshStandardMaterial({ color: 0x181828, roughness: 0.8 });
+    [-4.5, 4.5].forEach(x => { const p = new THREE.Mesh(pillarGeo, pillarMat); p.position.set(x, 0, -4.8); scene.add(p); });
+
+    const stripGeo = new THREE.BoxGeometry(10, 0.06, 0.06);
+    const stripMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4 });
+    const strip = new THREE.Mesh(stripGeo, stripMat);
+    strip.position.set(0, 2.1, -4.96); scene.add(strip);
+
+    let t = 0;
+    const animate = () => {
+      animRef.current = requestAnimationFrame(animate);
+      t += 0.008;
+      camera.position.x = Math.sin(t * 0.2) * 0.8;
+      camera.position.y = 2 + Math.sin(t * 0.15) * 0.2;
+      camera.lookAt(0, 0.5, 0);
+      orbGroup.children.forEach(orb => {
+        orb.position.y += Math.sin(t * orb.userData.speed + orb.userData.offset) * 0.003;
+        orb.material.opacity = 0.5 + 0.5 * Math.sin(t * orb.userData.speed + orb.userData.offset);
+        orb.material.transparent = true;
+      });
+      const pulse = 0.5 + 0.5 * Math.sin(t * 2);
+      strip.material.opacity = 0.2 + 0.3 * pulse;
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    const onResize = () => {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    window.addEventListener('resize', onResize);
+
+    return () => {
+      cancelAnimationFrame(animRef.current);
+      window.removeEventListener('resize', onResize);
+      renderer.dispose();
+    };
+  }, [activeRoom?.id]);
+}
+
+// ── SPACE CARD ─────────────────────────────────────────
+function SpaceCard({ card, onDragEnd, onClick, onDelete }) {
+  const [pos, setPos] = useState({ x: card.x, y: card.y });
+  const [dragging, setDragging] = useState(false);
+  const dragStart = useRef(null);
+  const posRef = useRef(pos);
+  posRef.current = pos;
+
+  const onMouseDown = (e) => {
+    e.preventDefault();
+    setDragging(true);
+    dragStart.current = { mx: e.clientX, my: e.clientY, ox: pos.x, oy: pos.y };
+    const onMove = (e2) => {
+      const dx = e2.clientX - dragStart.current.mx;
+      const dy = e2.clientY - dragStart.current.my;
+      setPos({ x: dragStart.current.ox + dx, y: dragStart.current.oy + dy });
+    };
+    const onUp = () => {
+      setDragging(false);
+      onDragEnd(card.id, posRef.current);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
+
+  const heat = card.heat;
+  const hc = heat >= 4 ? '#ff6b6b' : heat >= 3 ? '#ffb347' : heat >= 2 ? '#36d4b0' : '#5c5a7a';
+
+  return (
+    <div
+      className={`space-card${dragging ? ' dragging-card' : ''}`}
+      style={{ left: pos.x, top: pos.y }}
+      onMouseDown={onMouseDown}
+      onClick={() => !dragging && onClick(card)}
+    >
+      <div className="space-card-heat" style={{ background: hc, boxShadow: `0 0 6px ${hc}` }} />
+      <div className="space-card-color" style={{ background: card.color }} />
+      <div className="space-card-title">{card.title}</div>
+      <div className="space-card-body">{card.body}</div>
+      <span className="space-card-tag" style={{ background: card.color + '22', color: card.color }}>
+        {card.tag}
+      </span>
+    </div>
+  );
+}
+
+// ── HEATMAP ────────────────────────────────────────────
+function Heatmap({ data }) {
+  const [tip, setTip] = useState(null);
+  const days = ['M','T','W','T','F','S','S'];
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+        {days.map((d,i) => <span key={i} style={{ fontSize: 9, color: 'var(--text3)', width: '14%', textAlign: 'center' }}>{d}</span>)}
+      </div>
+      <div className="heatmap-grid">
+        {data.map((v, i) => (
+          <div key={i} className="hm-cell" style={{ background: heatColor(v) }}
+            onMouseEnter={(e) => setTip({ x: e.clientX, y: e.clientY, text: `${v > 0 ? v : 0} reviews` })}
+            onMouseLeave={() => setTip(null)} />
+        ))}
+      </div>
+      {tip && <div className="tooltip" style={{ left: tip.x + 8, top: tip.y - 28 }}>{tip.text}</div>}
+    </div>
+  );
+}
+
+// ── SCORE RING ─────────────────────────────────────────
+function ScoreRing({ name, pct, color }) {
+  const r = 14, circ = 2 * Math.PI * r;
+  const offset = circ * (1 - pct / 100);
+  return (
+    <div className="score-item">
+      <div className="score-ring">
+        <svg width="36" height="36" viewBox="0 0 36 36">
+          <circle cx="18" cy="18" r={r} className="score-ring-bg" />
+          <circle cx="18" cy="18" r={r} className="score-ring-fill"
+            stroke={color} strokeDasharray={circ} strokeDashoffset={offset} />
+        </svg>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 9, fontWeight: 600, color }}>
+          {pct}
+        </div>
+      </div>
+      <div className="score-info">
+        <div className="score-name">{name}</div>
+        <div className="score-val">{Math.round(pct / 10)} of 10 mastered</div>
+      </div>
+    </div>
+  );
+}
+
+// ── QUIZ CARD ───────────────────────────────────────────
+function QuizCard({ card, onClose, onReviewed }) {
+  const quiz = QUIZ_DATA[card.id];
+  const [chosen, setChosen] = useState(null);
+
+  if (!quiz) return null;
+
+  const handleChoice = (i) => {
+    if (chosen !== null) return;
+    setChosen(i);
+    onReviewed && onReviewed(card.id, i === quiz.correct);
+  };
+
+  return (
+    <div className="quiz-card">
+      <button className="quiz-close" onClick={onClose}>✕</button>
+      <div style={{ fontSize: 10, color: 'var(--purple2)', marginBottom: 8, fontWeight: 600, letterSpacing: '0.05em' }}>
+        QUICK REVIEW · {card.title}
+      </div>
+      <div className="quiz-q">{quiz.q}</div>
+      <div className="quiz-opts">
+        {quiz.opts.map((o, i) => (
+          <button key={i}
+            className={`quiz-opt${chosen !== null ? (i === quiz.correct ? ' correct' : chosen === i ? ' wrong' : '') : ''}`}
+            onClick={() => handleChoice(i)}>
+            {o}
+          </button>
+        ))}
+      </div>
+      {chosen !== null && (
+        <div style={{ marginTop: 10, fontSize: 11, color: chosen === quiz.correct ? 'var(--teal2)' : 'var(--coral)' }}>
+          {chosen === quiz.correct ? '✓ Correct! Memory reinforced.' : '✗ Not quite — review this card.'}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── FLASHCARD MODE ──────────────────────────────────────
+function FlashcardMode({ cards, onClose, onReviewed }) {
+  const [idx, setIdx] = useState(0);
+  const [flipped, setFlipped] = useState(false);
+  const [done, setDone] = useState([]);
+
+  if (cards.length === 0) return null;
+
+  const card = cards[idx];
+
+  const handleRate = (rating) => {
+    onReviewed && onReviewed(card.id, rating);
+    setDone(d => [...d, idx]);
+    if (idx < cards.length - 1) {
+      setIdx(i => i + 1);
+      setFlipped(false);
+    } else {
+      onClose('complete');
+    }
+  };
+
+  return (
+    <div className="flashcard-overlay" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="flashcard-wrap">
+        <div className="flashcard-progress">
+          {cards.map((_, i) => (
+            <div key={i} className={`fc-prog-dot${done.includes(i) ? ' done' : i === idx ? ' current' : ''}`} />
+          ))}
+        </div>
+        <div className="flashcard" onClick={() => setFlipped(f => !f)}>
+          <button className="fc-close" onClick={() => onClose()}>✕</button>
+          {!flipped ? (
+            <>
+              <div className="flashcard-front-label">CONCEPT</div>
+              <div className="flashcard-title" style={{ color: card.color }}>{card.title}</div>
+              <span className="flashcard-tag" style={{ background: card.color + '22', color: card.color }}>{card.tag}</span>
+              <div className="flip-indicator" style={{ marginTop: 20 }}>👆 Click to reveal definition</div>
+            </>
+          ) : (
+            <>
+              <div className="flashcard-front-label">DEFINITION</div>
+              <div className="flashcard-body">{card.body}</div>
+            </>
+          )}
+        </div>
+        {flipped && (
+          <div className="flashcard-nav">
+            <button className="fc-btn hard" onClick={() => handleRate('hard')}>😓 Hard</button>
+            <button className="fc-btn ok" onClick={() => handleRate('ok')}>🤔 OK</button>
+            <button className="fc-btn easy" onClick={() => handleRate('easy')}>✅ Easy</button>
+          </div>
+        )}
+        {!flipped && (
+          <div className="flashcard-hint" style={{ textAlign: 'center', marginTop: 8 }}>
+            Card {idx + 1} of {cards.length}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── ADD CARD MODAL ──────────────────────────────────────
+function AddCardModal({ onClose, onAdd, roomId }) {
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+  const [tag, setTag] = useState('');
+  const [color, setColor] = useState(CARD_COLORS[0]);
+
+  const submit = () => {
+    if (!title.trim()) return;
+    onAdd({ title, body, tag, color, roomId });
+    onClose();
+  };
+
+  return (
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-title">Add Concept Card</div>
+        <div className="form-group">
+          <label className="form-label">Title</label>
+          <input className="form-input" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Mitochondria" autoFocus />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Description</label>
+          <textarea className="form-input form-textarea" value={body} onChange={e => setBody(e.target.value)} placeholder="What does this concept mean?" />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Tag / Category</label>
+          <input className="form-input" value={tag} onChange={e => setTag(e.target.value)} placeholder="e.g. Cell Biology" />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Color</label>
+          <div className="color-picker">
+            {CARD_COLORS.map(c => (
+              <div key={c} className={`color-opt${color === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => setColor(c)} />
+            ))}
+          </div>
+        </div>
+        <div className="modal-actions">
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" onClick={submit}>Place in Room</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── ADD ROOM MODAL ──────────────────────────────────────
+function AddRoomModal({ onClose, onAdd }) {
+  const [name, setName] = useState('');
+  const [icon, setIcon] = useState('📚');
+  const [color, setColor] = useState(CARD_COLORS[0]);
+  const icons = ['📚','🔬','🧪','💡','🎨','🌍','🧠','⚡','🔭','🎵','🏺','⚗️'];
+
+  return (
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-title">Create Memory Room</div>
+        <div className="form-group">
+          <label className="form-label">Room Name</label>
+          <input className="form-input" value={name} onChange={e => setName(e.target.value)} placeholder="e.g. Chemistry" autoFocus />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Icon</label>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {icons.map(ic => (
+              <div key={ic} onClick={() => setIcon(ic)}
+                style={{ width: 32, height: 32, borderRadius: 8, background: icon === ic ? 'rgba(124,109,250,0.2)' : 'var(--bg3)',
+                  border: `1px solid ${icon === ic ? 'var(--purple)' : 'var(--border)'}`,
+                  display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', fontSize: 16 }}>
+                {ic}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="form-group">
+          <label className="form-label">Color</label>
+          <div className="color-picker">
+            {CARD_COLORS.map(c => (
+              <div key={c} className={`color-opt${color === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => setColor(c)} />
+            ))}
+          </div>
+        </div>
+        <div className="modal-actions">
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" onClick={() => { if (name.trim()) { onAdd({ name, icon, color }); onClose(); } }}>
+            Create Room
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── EDIT CARD MODAL ──────────────────────────────────────
+function EditCardModal({ card, onClose, onSave, onDelete }) {
+  const [title, setTitle] = useState(card.title);
+  const [body, setBody] = useState(card.body);
+  const [tag, setTag] = useState(card.tag || '');
+  const [color, setColor] = useState(card.color);
+
+  return (
+    <div className="modal-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+      <div className="modal">
+        <div className="modal-title">Edit Card</div>
+        <div className="form-group">
+          <label className="form-label">Title</label>
+          <input className="form-input" value={title} onChange={e => setTitle(e.target.value)} autoFocus />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Description</label>
+          <textarea className="form-input form-textarea" value={body} onChange={e => setBody(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Tag / Category</label>
+          <input className="form-input" value={tag} onChange={e => setTag(e.target.value)} />
+        </div>
+        <div className="form-group">
+          <label className="form-label">Color</label>
+          <div className="color-picker">
+            {CARD_COLORS.map(c => (
+              <div key={c} className={`color-opt${color === c ? ' sel' : ''}`} style={{ background: c }} onClick={() => setColor(c)} />
+            ))}
+          </div>
+        </div>
+        <div className="modal-actions">
+          <button className="btn-danger" onClick={() => onDelete(card.id)}>Delete</button>
+          <button className="btn-ghost" onClick={onClose}>Cancel</button>
+          <button className="btn-primary" onClick={() => { onSave({ ...card, title, body, tag, color }); onClose(); }}>Save</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── TOAST ───────────────────────────────────────────────
+function Toast({ msg, onDone }) {
+  useEffect(() => { const t = setTimeout(onDone, 3000); return () => clearTimeout(t); }, []);
+  return <div className="toast">{msg}</div>;
+}
+
+// ── ANALYTICS VIEW ──────────────────────────────────────
+function AnalyticsView({ rooms, cards, heatmap, activity }) {
+  const weeklyData = useMemo(() => genWeeklyData(), []);
+  const totalReviews = cards.reduce((s, c) => s + (c.reviews || 0), 0);
+  const totalCards = cards.length;
+  const masteredCards = cards.filter(c => c.heat >= 4).length;
+  const streak = 7;
+  const avgHeat = totalCards ? (cards.reduce((s,c) => s+(c.heat||0), 0) / totalCards).toFixed(1) : 0;
+
+  const maxBar = Math.max(...weeklyData.map(d => d.reviews));
+
+  // Cards due for review (not reviewed in 24h+)
+  const now = Date.now();
+  const dueCards = cards
+    .map(c => {
+      const age = (now - (c.lastReviewed || 0)) / 3600000;
+      const room = rooms.find(r => r.id === c.roomId);
+      let urgency = 'ok';
+      if (age > 48) urgency = 'overdue';
+      else if (age > 24) urgency = 'soon';
+      return { ...c, age, room, urgency };
+    })
+    .sort((a,b) => b.age - a.age)
+    .slice(0, 6);
+
+  const kpis = [
+    { label: 'Total Reviews', value: totalReviews, sub: 'all time', trend: '+12 this week', up: true, accent: 'var(--purple)' },
+    { label: 'Cards Mastered', value: masteredCards, sub: `of ${totalCards} total`, trend: `${Math.round(masteredCards/totalCards*100)}% mastery`, up: true, accent: 'var(--teal)' },
+    { label: 'Study Streak', value: `${streak}d`, sub: 'days in a row', trend: 'Best: 14 days', up: null, accent: 'var(--amber)' },
+    { label: 'Avg. Memory Heat', value: avgHeat, sub: 'out of 4.0', trend: avgHeat >= 3 ? '↑ Strong recall' : '↓ Needs work', up: avgHeat >= 3, accent: 'var(--coral)' },
+  ];
+
+  return (
+    <div className="analytics-view">
+      {/* KPI Row */}
+      <div className="analytics-grid">
+        {kpis.map((k, i) => (
+          <div key={i} className="kpi-card" style={{ '--accent-color': k.accent }}>
+            <div className="kpi-label">{k.label}</div>
+            <div className="kpi-value">{k.value}</div>
+            <div className="kpi-sub">{k.sub}</div>
+            {k.trend && (
+              <div className={`kpi-trend ${k.up === true ? 'up' : k.up === false ? 'down' : ''}`}>
+                {k.trend}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* Weekly Activity + Streak */}
+      <div className="analytics-row">
+        <div className="analytics-panel">
+          <div className="ap-title">Weekly Reviews <span>This week</span></div>
+          <div className="bar-chart">
+            {weeklyData.map((d, i) => (
+              <div key={i} className="bar-col">
+                <div className="bar-val">{d.reviews}</div>
+                <div className="bar"
+                  style={{ background: `linear-gradient(180deg, var(--purple), var(--teal))`,
+                    height: `${Math.round((d.reviews/maxBar)*90)}%`, opacity: 0.7 + 0.3 * (d.reviews/maxBar) }} />
+                <div className="bar-label">{d.day}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="analytics-panel">
+          <div className="ap-title">Streak & Momentum</div>
+          <div className="streak-display">
+            <div className="streak-num">🔥 {streak}</div>
+            <div className="streak-info">
+              <div className="streak-label">Day Streak</div>
+              <div className="streak-best">Personal best: 14 days</div>
+            </div>
+          </div>
+          <div style={{ marginTop: 10 }}>
+            <div className="sidebar-label" style={{ marginBottom: 8 }}>35-Day Activity</div>
+            <Heatmap data={heatmap} />
+            <div style={{ display: 'flex', gap: 6, marginTop: 6, alignItems: 'center' }}>
+              <span style={{ fontSize: 9, color: 'var(--text3)' }}>Less</span>
+              {HEAT_COLORS.map((c, i) => <div key={i} style={{ width: 10, height: 10, borderRadius: 2, background: c }} />)}
+              <span style={{ fontSize: 9, color: 'var(--text3)' }}>More</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Mastery by Room + Due Cards */}
+      <div className="analytics-row">
+        <div className="analytics-panel">
+          <div className="ap-title">Room Mastery <span>avg heat score</span></div>
+          <div className="prog-list">
+            {rooms.map(r => {
+              const rc = cards.filter(c => c.roomId === r.id);
+              const avg = rc.length ? Math.round(rc.reduce((s,c) => s+(c.heat||0),0) / rc.length / 4 * 100) : 0;
+              return (
+                <div key={r.id} className="prog-item">
+                  <div className="prog-header">
+                    <div className="prog-name">
+                      <span>{r.icon}</span>
+                      <span>{r.name}</span>
+                    </div>
+                    <div className="prog-pct">{avg}% · {rc.length} cards</div>
+                  </div>
+                  <div className="prog-bar-bg">
+                    <div className="prog-bar-fill" style={{ width: `${avg}%`, background: r.color }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="analytics-panel">
+          <div className="ap-title">Due for Review <span>by recency</span></div>
+          <div className="due-list">
+            {dueCards.map(c => (
+              <div key={c.id} className="due-item">
+                <div className="due-dot" style={{ background: c.color }} />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="due-title">{c.title}</div>
+                  <div className="due-room">{c.room?.icon} {c.room?.name}</div>
+                </div>
+                <div className={`due-badge ${c.urgency === 'overdue' ? '' : c.urgency}`}>
+                  {c.urgency === 'overdue' ? '⚠ Overdue' : c.urgency === 'soon' ? '· Due soon' : '✓ Fresh'}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Full Score Rings + Timeline */}
+      <div className="analytics-row">
+        <div className="analytics-panel">
+          <div className="ap-title">Mastery Rings</div>
+          <div className="score-ring-wrap" style={{ padding: 0 }}>
+            {rooms.map(r => {
+              const rc = cards.filter(c => c.roomId === r.id);
+              const avg = rc.length ? Math.round(rc.reduce((s,c) => s+(c.heat||0),0) / rc.length / 4 * 100) : 0;
+              return <ScoreRing key={r.id} name={r.name} pct={avg} color={r.color} />;
+            })}
+          </div>
+        </div>
+
+        <div className="analytics-panel">
+          <div className="ap-title">Recent Activity</div>
+          <div className="timeline" style={{ padding: 0, overflow: 'visible' }}>
+            {activity.map((a, i) => (
+              <div key={i} className="tl-item">
+                <div className="tl-dot" style={{ background: a.color }} />
+                <div className="tl-content">
+                  <div className="tl-text">{a.text}</div>
+                  <div className="tl-time">{a.time}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── MAIN APP ────────────────────────────────────────────
+function App() {
+  const [rooms, setRooms] = useState(INITIAL_ROOMS);
+  const [cards, setCards] = useState(INITIAL_CARDS);
+  const [activeRoomIdx, setActiveRoomIdx] = useState(0);
+  const [view, setView] = useState('palace');
+  const [modal, setModal] = useState(null);
+  const [quizCard, setQuizCard] = useState(null);
+  const [editCard, setEditCard] = useState(null);
+  const [flashcardMode, setFlashcardMode] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [search, setSearch] = useState('');
+  const [heatmap] = useState(genHeatmap);
+  const [activity, setActivity] = useState([
+    { text: 'Reviewed Mitosis', time: '2m ago', color: '#36d4b0' },
+    { text: 'Added DNA Replication', time: '14m ago', color: '#60a5fa' },
+    { text: 'Aced Photosynthesis quiz', time: '1h ago', color: '#4ade80' },
+    { text: 'Created Biology room', time: '3h ago', color: '#7c6dfa' },
+    { text: "Reviewed Euler's Identity", time: '1d ago', color: '#4ade80' },
+    { text: 'Added Schrödinger Eq.', time: '2d ago', color: '#a78bfa' },
+  ]);
+
+  const canvasRef = useRef(null);
+  const activeRoom = rooms[activeRoomIdx];
+
+  useThreeRoom(canvasRef, activeRoom);
+
+  const roomCards = cards.filter(c => c.roomId === activeRoom.id);
+
+  const filteredSidebarCards = useMemo(() => {
+    if (!search.trim()) return roomCards;
+    const q = search.toLowerCase();
+    return roomCards.filter(c =>
+      c.title.toLowerCase().includes(q) ||
+      c.body.toLowerCase().includes(q) ||
+      (c.tag||'').toLowerCase().includes(q)
+    );
+  }, [roomCards, search]);
+
+  const showToast = (msg) => setToast(msg);
+
+  const handleDragEnd = (cardId, newPos) => {
+    setCards(prev => prev.map(c => c.id === cardId ? { ...c, ...newPos } : c));
+  };
+
+  const handleAddCard = ({ title, body, tag, color, roomId }) => {
+    const id = 'c' + Date.now();
+    setCards(prev => [...prev, {
+      id, roomId, title, body, tag, color, heat: 0, reviews: 0,
+      x: 100 + Math.random() * 300, y: 100 + Math.random() * 200,
+      lastReviewed: Date.now()
+    }]);
+    addActivity(`Added ${title}`, color);
+    showToast(`✓ "${title}" added to ${rooms.find(r => r.id === roomId)?.name}`);
+  };
+
+  const handleAddRoom = ({ name, icon, color }) => {
+    const id = 'r' + Date.now();
+    setRooms(prev => [...prev, { id, name, color, icon }]);
+    showToast(`🏛️ "${name}" room created`);
+  };
+
+  const handleSaveCard = (updated) => {
+    setCards(prev => prev.map(c => c.id === updated.id ? updated : c));
+    showToast('✓ Card updated');
+  };
+
+  const handleDeleteCard = (cardId) => {
+    const card = cards.find(c => c.id === cardId);
+    setCards(prev => prev.filter(c => c.id !== cardId));
+    setEditCard(null);
+    showToast(`🗑 "${card?.title}" deleted`);
+  };
+
+  const handleReviewed = (cardId, correct) => {
+    setCards(prev => prev.map(c => {
+      if (c.id !== cardId) return c;
+      const newHeat = correct ? Math.min(4, (c.heat||0) + 1) : Math.max(0, (c.heat||0) - 1);
+      return { ...c, heat: newHeat, reviews: (c.reviews||0) + 1, lastReviewed: Date.now() };
+    }));
+    const card = cards.find(c => c.id === cardId);
+    if (card) addActivity(`Reviewed ${card.title}`, correct ? 'var(--teal)' : 'var(--coral)');
+  };
+
+  const addActivity = (text, color) => {
+    setActivity(prev => [{ text, time: 'just now', color }, ...prev.slice(0, 9)]);
+  };
+
+  const prevRoom = () => setActiveRoomIdx(i => (i - 1 + rooms.length) % rooms.length);
+  const nextRoom = () => setActiveRoomIdx(i => (i + 1) % rooms.length);
+
+  const totalCards = cards.length;
+  const totalReviews = cards.reduce((s, c) => s + (c.reviews || 0), 0);
+
+  return (
+    <>
+      <header className="header">
+        <div className="logo">
+          <div className="logo-icon">🏛️</div>
+          <div className="logo-text font-display">Memory<span>Palace</span></div>
+        </div>
+        <div className="header-nav">
+          <button className={`nav-btn${view === 'palace' ? ' active' : ''}`} onClick={() => setView('palace')}>3D Palace</button>
+          <button className={`nav-btn${view === 'analytics' ? ' active' : ''}`} onClick={() => setView('analytics')}>Analytics</button>
+          <button className={`nav-btn`} onClick={() => setFlashcardMode(true)} style={{ color: 'var(--amber)' }}>⚡ Flashcards</button>
+        </div>
+        <div className="header-stats">
+          <div className="stat-pill"><span>Rooms</span><span className="val">{rooms.length}</span></div>
+          <div className="stat-pill"><span>Cards</span><span className="val">{totalCards}</span></div>
+          <div className="stat-pill"><span>Reviews</span><span className="val">{totalReviews}</span></div>
+        </div>
+      </header>
+
+      <div className="main">
+        {/* Sidebar — always visible */}
+        <aside className="sidebar">
+          <div className="sidebar-section">
+            <div className="sidebar-label">Memory Rooms</div>
+            <div className="rooms-list">
+              {rooms.map((r, i) => (
+                <div key={r.id} className={`room-item${i === activeRoomIdx ? ' active' : ''}`}
+                  onClick={() => { setActiveRoomIdx(i); if (view === 'analytics') setView('palace'); }}>
+                  <div className="room-dot" style={{ background: r.color, boxShadow: i === activeRoomIdx ? `0 0 6px ${r.color}` : 'none' }} />
+                  <span style={{ fontSize: 14, marginRight: 4 }}>{r.icon}</span>
+                  <span className="room-name">{r.name}</span>
+                  <span className="room-count">{cards.filter(c => c.roomId === r.id).length}</span>
+                </div>
+              ))}
+              <button className="add-room-btn" onClick={() => setModal('addRoom')}>
+                <span style={{ fontSize: 16 }}>＋</span> New Room
+              </button>
+            </div>
+          </div>
+
+          <div className="search-wrap">
+            <div className="search-wrap-inner">
+              <span className="search-icon">🔍</span>
+              <input className="search-input" value={search} onChange={e => setSearch(e.target.value)}
+                placeholder="Search cards…" />
+            </div>
+          </div>
+
+          <div className="sidebar-label" style={{ padding: '14px 16px 0' }}>
+            Concept Cards {search && <span style={{ color: 'var(--purple2)' }}>({filteredSidebarCards.length})</span>}
+          </div>
+          <div className="cards-list">
+            {filteredSidebarCards.map(card => {
+              const heatCls = card.heat >= 4 ? 'heat-hot' : card.heat >= 3 ? 'heat-warm' : card.heat >= 2 ? 'heat-cool' : 'heat-cold';
+              return (
+                <div key={card.id} className="card-thumb"
+                  onClick={() => setEditCard(card)}>
+                  <div className={`card-heat ${heatCls}`} />
+                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, background: card.color, borderRadius: '2px 0 0 2px' }} />
+                  <div className="card-title" style={{ paddingLeft: 4 }}>{card.title}</div>
+                  <div className="card-preview" style={{ paddingLeft: 4 }}>{card.body}</div>
+                </div>
+              );
+            })}
+            {filteredSidebarCards.length === 0 && (
+              <div style={{ fontSize: 12, color: 'var(--text3)', textAlign: 'center', padding: '20px 0' }}>
+                {search ? 'No cards match' : 'No cards yet'}
+              </div>
+            )}
+          </div>
+
+          <div className="add-card-area">
+            <button className="add-card-btn" onClick={() => setModal('addCard')}>
+              ＋ Add Concept Card
+            </button>
+          </div>
+        </aside>
+
+        {/* Main area switches between palace and analytics */}
+        {view === 'palace' ? (
+          <div className="canvas-area">
+            <canvas ref={canvasRef} id="three-canvas" />
+            <div className="room-overlay">
+              <div className="room-title-badge">
+                {activeRoom.icon} <span>{activeRoom.name}</span> Chamber
+              </div>
+              <button className="room-nav-btn room-nav-left" onClick={prevRoom}>‹</button>
+              <button className="room-nav-btn room-nav-right" onClick={nextRoom}>›</button>
+
+              {roomCards.map(card => (
+                <SpaceCard key={card.id} card={card}
+                  onDragEnd={handleDragEnd}
+                  onClick={setQuizCard} />
+              ))}
+
+              {quizCard && (
+                <QuizCard card={quizCard}
+                  onClose={() => setQuizCard(null)}
+                  onReviewed={(id, correct) => { handleReviewed(id, correct); }} />
+              )}
+
+              <div className="controls-bar">
+                <button className="ctrl-btn" onClick={prevRoom} title="Previous room">‹</button>
+                <div className="ctrl-divider" />
+                {rooms.map((r, i) => (
+                  <div key={r.id} onClick={() => setActiveRoomIdx(i)}
+                    style={{ width: 8, height: 8, borderRadius: '50%', background: i === activeRoomIdx ? r.color : 'var(--border2)',
+                      boxShadow: i === activeRoomIdx ? `0 0 8px ${r.color}` : 'none',
+                      cursor: 'pointer', transition: 'all 0.2s' }} />
+                ))}
+                <div className="ctrl-divider" />
+                <button className="ctrl-btn" onClick={nextRoom} title="Next room">›</button>
+                <div className="ctrl-divider" />
+                <button className="ctrl-btn" onClick={() => setModal('addCard')} title="Add card">＋</button>
+                <div className="ctrl-divider" />
+                <button className="ctrl-btn" onClick={() => setFlashcardMode(true)} title="Flashcard mode" style={{ color: 'var(--amber)', fontSize: 14 }}>⚡</button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <AnalyticsView rooms={rooms} cards={cards} heatmap={heatmap} activity={activity} />
+        )}
+
+        {/* Right panel — only in palace mode */}
+        {view === 'palace' && (
+          <aside className="right-panel">
+            <div className="panel-header">
+              <div className="panel-title font-display">Memory Analytics</div>
+              <div className="panel-sub">Your learning heatmap</div>
+            </div>
+
+            <div className="heatmap-section">
+              <div className="sidebar-label">35-Day Activity</div>
+              <Heatmap data={heatmap} />
+              <div style={{ display: 'flex', gap: 6, marginTop: 8, alignItems: 'center' }}>
+                <span style={{ fontSize: 9, color: 'var(--text3)' }}>Less</span>
+                {HEAT_COLORS.map((c, i) => <div key={i} style={{ width: 10, height: 10, borderRadius: 2, background: c }} />)}
+                <span style={{ fontSize: 9, color: 'var(--text3)' }}>More</span>
+              </div>
+            </div>
+
+            <div className="heatmap-section">
+              <div className="sidebar-label">Mastery by Room</div>
+              <div className="score-ring-wrap">
+                {rooms.map(r => {
+                  const rc = cards.filter(c => c.roomId === r.id);
+                  const avg = rc.length ? Math.round(rc.reduce((s,c) => s+(c.heat||0),0) / rc.length / 4 * 100) : 0;
+                  return <ScoreRing key={r.id} name={r.name} pct={avg} color={r.color} />;
+                })}
+              </div>
+            </div>
+
+            <div className="panel-header" style={{ borderBottom: 'none', paddingBottom: 8 }}>
+              <div className="panel-title font-display" style={{ fontSize: 12 }}>Recent Activity</div>
+            </div>
+            <div className="timeline">
+              {activity.map((a, i) => (
+                <div key={i} className="tl-item">
+                  <div className="tl-dot" style={{ background: a.color }} />
+                  <div className="tl-content">
+                    <div className="tl-text">{a.text}</div>
+                    <div className="tl-time">{a.time}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
+      </div>
+
+      {/* Modals */}
+      {modal === 'addCard' && (
+        <AddCardModal onClose={() => setModal(null)} onAdd={handleAddCard} roomId={activeRoom.id} />
+      )}
+      {modal === 'addRoom' && (
+        <AddRoomModal onClose={() => setModal(null)} onAdd={handleAddRoom} />
+      )}
+      {editCard && (
+        <EditCardModal
+          card={editCard}
+          onClose={() => setEditCard(null)}
+          onSave={handleSaveCard}
+          onDelete={handleDeleteCard} />
+      )}
+
+      {/* Flashcard Mode */}
+      {flashcardMode && (
+        <FlashcardMode
+          cards={roomCards.length > 0 ? roomCards : cards}
+          onClose={(reason) => {
+            setFlashcardMode(false);
+            if (reason === 'complete') showToast('🎉 Flashcard session complete!');
+          }}
+          onReviewed={handleReviewed}
+        />
+      )}
+
+      {/* Toast */}
+      {toast && <Toast msg={toast} onDone={() => setToast(null)} />}
+    </>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
